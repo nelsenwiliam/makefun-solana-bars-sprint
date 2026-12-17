@@ -72,6 +72,11 @@ def buy_orders(state, want, breadth_frac):
         current = state.value(symbol, held.qty) if held else 0
         amount = target - current
         amount = min(amount, cash, state.weight_room(symbol))
+        # Skip dust top-ups of a kept position: a top-up under 0.2% of
+        # equity pays the full per-side fee and slippage to move the
+        # weight by a rounding error. A fresh position is always bought.
+        if held and amount < state.equity // 500:
+            continue
         if amount < min_notional or amount <= 0:
             continue
         orders.append({
